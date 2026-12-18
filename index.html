@@ -217,9 +217,9 @@
 
   <!-- Modal Tambah/Edit Item -->
   <div id="itemModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
-    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-visible p-6">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[92vh] overflow-y-auto p-6 sm:p-8">
       <div class="flex items-center justify-between border-b pb-3 mb-4">
-        <h2 class="text-lg font-bold text-slate-800" id="itemModalTitle">Tambah Baris RKAS</h2>
+        <h2 class="text-2xl font-bold text-slate-800" id="itemModalTitle">Tambah Baris RKAS</h2>
         <button onclick="closeItemModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-xl"></i></button>
       </div>
       <form id="itemForm" onsubmit="saveItem(event)" class="space-y-4">
@@ -229,35 +229,35 @@
           <input type="text" id="fKegiatan" required autocomplete="off"
             onfocus="showRefDropdown('keg')" oninput="filterRefDropdown('keg')"
             placeholder="Ketik kata kunci kegiatan (mis. honor, perpustakaan, bos, kurikulum)..."
-            class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
-          <div id="dropdownKegiatan" class="hidden absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-xl shadow-xl max-h-56 overflow-y-auto z-50 divide-y divide-slate-100"></div>
+            class="w-full px-4 py-3 border border-slate-200 rounded-xl text-base focus:ring-2 focus:ring-indigo-500 outline-none" />
+          <div id="dropdownKegiatan" class="hidden absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-xl shadow-2xl max-h-72 overflow-y-auto z-50 divide-y divide-slate-100"></div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Kode Rekening</label>
-            <input type="text" id="fKode" required placeholder="5.1.02.02.01.0013" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+            <input type="text" id="fKode" required placeholder="5.1.02.02.01.0013" class="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-base focus:ring-2 focus:ring-indigo-500 outline-none" />
           </div>
           <div class="sm:col-span-2 relative">
             <label class="block text-xs font-semibold text-slate-600 mb-1">Cari & Pilih Nama Rekening Belanja</label>
             <input type="text" id="fRekening" required autocomplete="off"
               onfocus="showRefDropdown('rek')" oninput="filterRefDropdown('rek')"
               placeholder="Ketik kata kunci rekening (mis. honor, atk, internet)..."
-              class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
-            <div id="dropdownRekening" class="hidden absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-xl shadow-xl max-h-56 overflow-y-auto z-50 divide-y divide-slate-100"></div>
+              class="w-full px-4 py-3 border border-slate-200 rounded-xl text-base focus:ring-2 focus:ring-indigo-500 outline-none" />
+            <div id="dropdownRekening" class="hidden absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-xl shadow-2xl max-h-72 overflow-y-auto z-50 divide-y divide-slate-100"></div>
           </div>
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Uraian Barang / Jasa</label>
-          <textarea id="fUraian" required rows="2" placeholder="Contoh: Honorarium Guru Non PNS Masa kerja < 5 tahun" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
+          <textarea id="fUraian" required rows="2" placeholder="Contoh: Honorarium Guru Non PNS Masa kerja < 5 tahun" class="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-base focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Harga Satuan Dianggarkan (Rp)</label>
-            <input type="number" id="fHarga" required min="0" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+            <input type="number" id="fHarga" required min="0" class="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-base focus:ring-2 focus:ring-indigo-500 outline-none" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Harga Maksimal SSH/SBU (Rp)</label>
-            <input type="number" id="fSsh" required min="0" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+            <input type="number" id="fSsh" required min="0" class="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-base focus:ring-2 focus:ring-indigo-500 outline-none" />
           </div>
         </div>
         <div>
@@ -266,6 +266,10 @@
             <button type="button" onclick="fillAllMonths(1)" class="text-xs text-indigo-600 hover:underline font-medium">Isi Semua Bulan (1)</button>
           </div>
           <div class="grid grid-cols-4 sm:grid-cols-6 gap-2" id="monthInputsContainer"></div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-indigo-50/80 border border-indigo-100 rounded-xl px-4 py-3">
+          <div class="text-sm text-slate-600">Total Volume: <strong id="modalTotalVol" class="text-slate-900">0</strong></div>
+          <div class="text-base text-slate-700">Estimasi Anggaran: <strong id="modalTotalRp" class="text-indigo-700 text-lg">Rp 0</strong></div>
         </div>
         <div class="flex justify-end gap-2 pt-3 border-t">
           <button type="button" onclick="closeItemModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-medium">Batal</button>
@@ -451,11 +455,12 @@ function doPost(e) {
       mc.innerHTML = MONTHS.map((m, i) => `
         <div>
           <label class="block text-[11px] font-medium text-slate-500">${m}</label>
-          <input type="number" min="0" value="0" id="fm_${i}" class="w-full px-2 py-1.5 border border-slate-200 rounded-lg text-sm text-center" />
+          <input type="number" min="0" value="0" id="fm_${i}" class="w-full px-2.5 py-2 border border-slate-200 rounded-xl text-base font-semibold text-center" />
         </div>
       `).join('');
       updateHeader();
       renderAll();
+      document.getElementById('itemForm')?.addEventListener('input', updateModalPreview);
     }
 
     function updateHeader() {
@@ -620,13 +625,26 @@ function doPost(e) {
       }
       document.getElementById('itemModal').classList.remove('hidden');
       document.getElementById('itemModal').classList.add('flex');
+      updateModalPreview();
     }
     function closeItemModal() {
       document.getElementById('itemModal').classList.add('hidden');
       document.getElementById('itemModal').classList.remove('flex');
     }
+
+    function updateModalPreview() {
+      const harga = Number(document.getElementById('fHarga')?.value || 0);
+      let vol = 0;
+      for (let i = 0; i < 12; i++) vol += Number(document.getElementById('fm_' + i)?.value || 0);
+      const elVol = document.getElementById('modalTotalVol');
+      const elRp = document.getElementById('modalTotalRp');
+      if (elVol) elVol.textContent = vol;
+      if (elRp) elRp.textContent = fmtRp(vol * harga);
+    }
+
     function fillAllMonths(val) {
       for (let i = 0; i < 12; i++) document.getElementById('fm_' + i).value = val;
+      updateModalPreview();
     }
     function saveItem(e) {
       e.preventDefault();
