@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RKAS BOSP 2027 — SD N CIGOMBONG 03</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+
+  <!-- Header -->
+  <header class="bg-gradient-to-r from-indigo-700 to-blue-600 text-white shadow-lg no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="bg-white/20 p-2.5 rounded-xl">
+          <i class="fa-solid fa-file-invoice-dollar text-2xl"></i>
+        </div>
+        <div>
+          <h1 class="text-xl font-bold tracking-tight">RKAS BOSP 2027</h1>
+          <p class="text-blue-100 text-sm" id="headerSchoolInfo">SD N CIGOMBONG 03 • NPSN: 20201142 • Kec. Cigombong</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="connBadge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-amber-400/20 text-amber-100 border border-amber-300/40">
+          <span class="w-2 h-2 rounded-full bg-amber-300"></span> Mode Lokal
+        </span>
+        <button onclick="openSettingsModal()" class="px-3 py-1.5 bg-white/15 hover:bg-white/25 rounded-lg text-sm font-medium transition flex items-center gap-1.5">
+          <i class="fa-solid fa-gear"></i> Identitas & Koneksi
+        </button>
+        <button onclick="loadFromDrive()" class="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-600 rounded-lg text-sm font-medium transition flex items-center gap-1.5">
+          <i class="fa-solid fa-cloud-arrow-down"></i> Muat Drive
+        </button>
+        <button onclick="saveToDrive()" class="px-3 py-1.5 bg-indigo-900 hover:bg-indigo-950 rounded-lg text-sm font-medium transition flex items-center gap-1.5">
+          <i class="fa-solid fa-cloud-arrow-up"></i> Simpan ke Drive
+        </button>
+        <button onclick="exportCSV()" class="px-3 py-1.5 bg-white text-indigo-700 hover:bg-blue-50 rounded-lg text-sm font-semibold transition flex items-center gap-1.5">
+          <i class="fa-solid fa-file-csv"></i> Ekspor CSV
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- KPI Cards -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+        <div class="flex items-center justify-between">
+          <p class="text-sm font-medium text-slate-500">Total Pagu 2027</p>
+          <span class="p-2 bg-blue-50 text-blue-600 rounded-lg"><i class="fa-solid fa-wallet"></i></span>
+        </div>
+        <p class="text-2xl font-bold text-slate-800 mt-2" id="kpiPagu">Rp 317.790.000</p>
+      </div>
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+        <div class="flex items-center justify-between">
+          <p class="text-sm font-medium text-slate-500">Total Teranggarkan</p>
+          <span class="p-2 bg-indigo-50 text-indigo-600 rounded-lg"><i class="fa-solid fa-calculator"></i></span>
+        </div>
+        <p class="text-2xl font-bold text-indigo-700 mt-2" id="kpiUsed">Rp 0</p>
+      </div>
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+        <div class="flex items-center justify-between">
+          <p class="text-sm font-medium text-slate-500">Sisa Pagu</p>
+          <span class="p-2 bg-emerald-50 text-emerald-600 rounded-lg" id="kpiSisaIcon"><i class="fa-solid fa-piggy-bank"></i></span>
+        </div>
+        <p class="text-2xl font-bold text-emerald-600 mt-2" id="kpiSisa">Rp 317.790.000</p>
+      </div>
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+        <div class="flex items-center justify-between">
+          <p class="text-sm font-medium text-slate-500">Serapan Anggaran</p>
+          <span class="p-2 bg-amber-50 text-amber-600 rounded-lg"><i class="fa-solid fa-chart-pie"></i></span>
+        </div>
+        <p class="text-2xl font-bold text-slate-800 mt-2" id="kpiPct">0,0%</p>
+        <div class="w-full bg-slate-100 h-2 rounded-full mt-2 overflow-hidden">
+          <div id="kpiBar" class="bg-indigo-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <div class="border-b border-slate-200 no-print">
+      <nav class="flex gap-2 overflow-x-auto">
+        <button onclick="switchTab('input')" id="tab-input" class="tab-btn px-4 py-2.5 text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600 whitespace-nowrap">
+          <i class="fa-solid fa-list-check mr-1.5"></i> Input RKAS
+        </button>
+        <button onclick="switchTab('rekap')" id="tab-rekap" class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">
+          <i class="fa-solid fa-chart-column mr-1.5"></i> Rekap Anggaran & Grafik
+        </button>
+        <button onclick="switchTab('panduan')" id="tab-panduan" class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">
+          <i class="fa-solid fa-cloud mr-1.5"></i> Koneksi Drive & Panduan GitHub
+        </button>
+      </nav>
+    </div>
+
+    <!-- TAB: INPUT RKAS -->
+    <section id="panel-input" class="space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 no-print">
+        <div class="flex flex-col sm:flex-row gap-2 flex-1">
+          <div class="relative flex-1 max-w-md">
+            <i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-slate-400 text-sm"></i>
+            <input type="text" id="searchInput" oninput="renderTable()" placeholder="Cari kegiatan, rekening, atau uraian..." class="w-full pl-9 pr-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <select id="filterAkun" onchange="renderTable()" class="px-3 py-2 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="">Semua Kelompok Akun</option>
+            <option value="5.1.02">5.1.02 — Operasional</option>
+            <option value="5.2.02">5.2.02 — Peralatan dan Mesin</option>
+            <option value="5.2.05">5.2.05 — Aset Tetap Lainnya</option>
+            <option value="5.2.04">5.2.04 — Jaringan</option>
+          </select>
+        </div>
+        <button onclick="openItemModal()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold shadow-sm transition flex items-center justify-center gap-2">
+          <i class="fa-solid fa-plus"></i> Tambah Baris RKAS
+        </button>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-100 text-slate-600 font-semibold border-b border-slate-200">
+              <tr>
+                <th class="px-4 py-3">#</th>
+                <th class="px-4 py-3">Kegiatan</th>
+                <th class="px-4 py-3">Kode & Rekening</th>
+                <th class="px-4 py-3">Uraian Barang/Jasa</th>
+                <th class="px-4 py-3 text-right">Harga Satuan</th>
+                <th class="px-4 py-3 text-center">Validasi SSH</th>
+                <th class="px-4 py-3 text-center">Vol. Setahun</th>
+                <th class="px-4 py-3 text-right">Total (Rp)</th>
+                <th class="px-4 py-3 text-center no-print">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="rkasTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: REKAP ANGGARAN -->
+    <section id="panel-rekap" class="hidden space-y-6">
+      <div class="flex justify-end no-print">
+        <button onclick="window.print()" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-sm font-medium flex items-center gap-2">
+          <i class="fa-solid fa-print"></i> Cetak / Simpan PDF
+        </button>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+          <h3 class="font-bold text-slate-800 mb-4">Distribusi per Kelompok Akun</h3>
+          <div class="h-64 flex items-center justify-center">
+            <canvas id="akunChart"></canvas>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+          <h3 class="font-bold text-slate-800 mb-4">Rencana Belanja Bulanan (Jan–Des)</h3>
+          <div class="h-64">
+            <canvas id="bulanChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+          <h3 class="font-bold text-slate-800 mb-3">Rekapitulasi Berdasarkan Kode Rekening</h3>
+          <table class="w-full text-sm">
+            <thead class="bg-slate-50 text-slate-600 border-b">
+              <tr>
+                <th class="px-3 py-2 text-left">Kode</th>
+                <th class="px-3 py-2 text-left">Kelompok Akun</th>
+                <th class="px-3 py-2 text-right">Jumlah (Rp)</th>
+                <th class="px-3 py-2 text-right">%</th>
+              </tr>
+            </thead>
+            <tbody id="rekapAkunBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+          <h3 class="font-bold text-slate-800 mb-3">Tahap Penyaluran</h3>
+          <div class="space-y-3">
+            <div class="p-3 rounded-xl bg-blue-50 border border-blue-100">
+              <p class="text-xs font-semibold text-blue-700">TAHAP 1 (Jan–Jun)</p>
+              <p class="text-xl font-bold text-slate-800 mt-1" id="rekapTahap1">Rp 0</p>
+            </div>
+            <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-100">
+              <p class="text-xs font-semibold text-indigo-700">TAHAP 2 (Jul–Des)</p>
+              <p class="text-xl font-bold text-slate-800 mt-1" id="rekapTahap2">Rp 0</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: PANDUAN -->
+    <section id="panel-panduan" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-lg font-bold text-slate-800">Kode Google Apps Script (`Code.gs`)</h3>
+            <p class="text-sm text-slate-500">Tempel kode ini ke Ekstensi &gt; Apps Script di Google Spreadsheet Anda, lalu Deploy sebagai Web App (Who has access: Anyone).</p>
+          </div>
+          <button onclick="copyGasCode()" class="px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5">
+            <i class="fa-regular fa-copy"></i> Salin Kode
+          </button>
+        </div>
+        <pre id="gasCodeBlock" class="bg-slate-900 text-slate-100 p-4 rounded-xl text-xs overflow-x-auto leading-relaxed"></pre>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Tambah/Edit Item -->
+  <div id="itemModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6">
+      <div class="flex items-center justify-between border-b pb-3 mb-4">
+        <h2 class="text-lg font-bold text-slate-800" id="itemModalTitle">Tambah Baris RKAS</h2>
+        <button onclick="closeItemModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-xl"></i></button>
+      </div>
+      <form id="itemForm" onsubmit="saveItem(event)" class="space-y-4">
+        <input type="hidden" id="editIndex" value="-1" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Kegiatan</label>
+          <input type="text" id="fKegiatan" required placeholder="Contoh: Pembayaran Honor Guru/Pendidik" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Kode Rekening</label>
+            <input type="text" id="fKode" required placeholder="5.1.02.02.01.0013" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Rekening Belanja</label>
+            <input type="text" id="fRekening" required placeholder="Belanja Jasa Tenaga Pendidikan / Honorarium Guru" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Uraian Barang / Jasa</label>
+          <textarea id="fUraian" required rows="2" placeholder="Contoh: Honorarium Guru Non PNS Masa kerja < 5 tahun" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Harga Satuan Dianggarkan (Rp)</label>
+            <input type="number" id="fHarga" required min="0" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Harga Maksimal SSH/SBU (Rp)</label>
+            <input type="number" id="fSsh" required min="0" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+          </div>
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label class="block text-xs font-semibold text-slate-600">Distribusi Volume Bulanan (Jan–Des)</label>
+            <button type="button" onclick="fillAllMonths(1)" class="text-xs text-indigo-600 hover:underline font-medium">Isi Semua Bulan (1)</button>
+          </div>
+          <div class="grid grid-cols-4 sm:grid-cols-6 gap-2" id="monthInputsContainer"></div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t">
+          <button type="button" onclick="closeItemModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-medium">Batal</button>
+          <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold">Simpan Baris</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Identitas & Koneksi -->
+  <div id="settingsModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 space-y-4">
+      <div class="flex items-center justify-between border-b pb-3">
+        <h2 class="text-lg font-bold text-slate-800">Identitas Sekolah & Koneksi Drive</h2>
+        <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-xl"></i></button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Sekolah</label>
+          <input type="text" id="sNama" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">NPSN</label>
+            <input type="text" id="sNpsn" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Kecamatan</label>
+            <input type="text" id="sKec" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Pagu Anggaran 2027 (Rp)</label>
+          <input type="number" id="sPagu" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">URL Web App Google Apps Script (/exec)</label>
+          <input type="url" id="sGasUrl" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-3 border-t">
+        <button onclick="closeSettingsModal()" class="px-4 py-2 bg-slate-100 rounded-xl text-sm font-medium">Batal</button>
+        <button onclick="saveSettings()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold">Simpan Pengaturan</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Ags', 'Sep', 'Okt', 'Nov', 'Des'];
+    const DEFAULT_SETTINGS = {
+      nama: 'SD N CIGOMBONG 03',
+      npsn: '20201142',
+      kecamatan: 'Cigombong',
+      pagu: 317790000,
+      gasUrl: ''
+    };
+    const DEFAULT_ITEMS = [
+      {
+        kegiatan: 'Pembayaran Honor Guru/Pendidik',
+        kode: '5.1.02.02.01.0013',
+        rekening: 'Belanja Jasa Tenaga Pendidikan / Honorarium Guru',
+        uraian: 'Belanja Jasa Tenaga Pendidikan - Peningkatan Kesejahteraan Guru Non PNS/PTK - Guru-Masa kerja kurang dari 5 tahun',
+        harga: 700000,
+        ssh: 700000,
+        months: [1,1,1,1,1,1,1,1,1,1,1,1]
+      }
+    ];
+
+    const GAS_CODE = `function doGet(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName('DATA_RKAS');
+  if (!sheet) {
+    return ContentService.createTextOutput(JSON.stringify({ status: 'ok', items: [], settings: null }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+  var raw = sheet.getRange('A1').getValue();
+  return ContentService.createTextOutput(raw || '{"status":"ok","items":[],"settings":null}')
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  try {
+    var payload = JSON.parse(e.postData.contents);
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ss.getSheetByName('DATA_RKAS') || ss.insertSheet('DATA_RKAS');
+    sheet.getRange('A1').setValue(JSON.stringify({ status: 'ok', updatedAt: new Date().toISOString(), settings: payload.settings, items: payload.items }));
+
+    var tabel = ss.getSheetByName('REKAP_TABEL') || ss.insertSheet('REKAP_TABEL');
+    tabel.clearContents();
+    tabel.appendRow(['No', 'Kegiatan', 'Kode Rekening', 'Rekening Belanja', 'Uraian', 'Harga Satuan', 'SSH', 'Jan','Feb','Mar','Apr','Mei','Jun','Jul','Ags','Sep','Okt','Nov','Des', 'Total Vol', 'Total (Rp)']);
+    (payload.items || []).forEach(function(item, i) {
+      var vol = (item.months || []).reduce(function(a,b){ return a + Number(b||0); }, 0);
+      var row = [i+1, item.kegiatan, item.kode, item.rekening, item.uraian, item.harga, item.ssh].concat(item.months || []).concat([vol, vol * Number(item.harga||0)]);
+      tabel.appendRow(row);
+    });
+
+    return ContentService.createTextOutput(JSON.stringify({ status: 'success', message: 'Data berhasil disimpan ke Google Drive.' }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ status: 'error', message: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}`;
+
+    let settings = JSON.parse(localStorage.getItem('rkas_settings')) || DEFAULT_SETTINGS;
+    let items = JSON.parse(localStorage.getItem('rkas_items')) || DEFAULT_ITEMS;
+    let akunChart = null, bulanChart = null;
+
+    const fmtRp = n => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+
+    function init() {
+      document.getElementById('gasCodeBlock').textContent = GAS_CODE;
+      const mc = document.getElementById('monthInputsContainer');
+      mc.innerHTML = MONTHS.map((m, i) => `
+        <div>
+          <label class="block text-[11px] font-medium text-slate-500">${m}</label>
+          <input type="number" min="0" value="0" id="fm_${i}" class="w-full px-2 py-1.5 border border-slate-200 rounded-lg text-sm text-center" />
+        </div>
+      `).join('');
+      updateHeader();
+      renderAll();
+    }
+
+    function updateHeader() {
+      document.getElementById('headerSchoolInfo').textContent = `${settings.nama} • NPSN: ${settings.npsn} • Kec. ${settings.kecamatan}`;
+      const badge = document.getElementById('connBadge');
+      if (settings.gasUrl) {
+        badge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-emerald-400/20 text-emerald-100 border border-emerald-300/40';
+        badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-300"></span> Terhubung Drive';
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-amber-400/20 text-amber-100 border border-amber-300/40';
+        badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-300"></span> Mode Lokal';
+      }
+    }
+
+    function persistLocal() {
+      localStorage.setItem('rkas_settings', JSON.stringify(settings));
+      localStorage.setItem('rkas_items', JSON.stringify(items));
+    }
+
+    function renderAll() {
+      renderTable();
+      renderKPI();
+      renderRekap();
+    }
+
+    function renderKPI() {
+      const totalUsed = items.reduce((sum, it) => sum + (it.months.reduce((a, b) => a + Number(b || 0), 0) * Number(it.harga || 0)), 0);
+      const pagu = Number(settings.pagu || 0);
+      const sisa = pagu - totalUsed;
+      const pct = pagu > 0 ? (totalUsed / pagu) * 100 : 0;
+
+      document.getElementById('kpiPagu').textContent = fmtRp(pagu);
+      document.getElementById('kpiUsed').textContent = fmtRp(totalUsed);
+      const sisaEl = document.getElementById('kpiSisa');
+      sisaEl.textContent = fmtRp(sisa);
+      sisaEl.className = 'text-2xl font-bold mt-2 ' + (sisa < 0 ? 'text-rose-600' : 'text-emerald-600');
+      document.getElementById('kpiPct').textContent = pct.toFixed(1).replace('.', ',') + '%';
+      document.getElementById('kpiBar').style.width = Math.min(pct, 100) + '%';
+      document.getElementById('kpiBar').className = 'h-2 rounded-full transition-all duration-300 ' + (sisa < 0 ? 'bg-rose-500' : 'bg-indigo-600');
+    }
+
+    function renderTable() {
+      const q = document.getElementById('searchInput').value.toLowerCase();
+      const fAkun = document.getElementById('filterAkun').value;
+      const tbody = document.getElementById('rkasTableBody');
+      const filtered = items.map((it, idx) => ({ it, idx })).filter(({ it }) => {
+        const matchQ = (it.kegiatan + ' ' + it.kode + ' ' + it.rekening + ' ' + it.uraian).toLowerCase().includes(q);
+        const matchA = !fAkun || (it.kode || '').startsWith(fAkun);
+        return matchQ && matchA;
+      });
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">Belum ada data RKAS yang cocok.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = filtered.map(({ it, idx }, i) => {
+        const vol = it.months.reduce((a, b) => a + Number(b || 0), 0);
+        const total = vol * Number(it.harga || 0);
+        const ok = Number(it.harga || 0) <= Number(it.ssh || 0);
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="px-4 py-3 text-slate-500">${i + 1}</td>
+            <td class="px-4 py-3 font-medium text-slate-800">${it.kegiatan}</td>
+            <td class="px-4 py-3"><span class="text-xs font-mono bg-slate-100 px-1.5 py-0.5 rounded">${it.kode}</span><div class="text-xs text-slate-500 mt-0.5">${it.rekening}</div></td>
+            <td class="px-4 py-3 text-slate-600 max-w-xs">${it.uraian}</td>
+            <td class="px-4 py-3 text-right whitespace-nowrap">${fmtRp(it.harga)}</td>
+            <td class="px-4 py-3 text-center">
+              <span class="px-2 py-1 rounded-full text-xs font-semibold ${ok ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
+                ${ok ? 'Sesuai' : 'Melebihi SSH'}
+              </span>
+            </td>
+            <td class="px-4 py-3 text-center font-medium">${vol}</td>
+            <td class="px-4 py-3 text-right font-semibold text-indigo-700 whitespace-nowrap">${fmtRp(total)}</td>
+            <td class="px-4 py-3 text-center whitespace-nowrap no-print">
+              <button onclick="openItemModal(${idx})" class="text-indigo-600 hover:text-indigo-800 mr-2" title="Edit"><i class="fa-solid fa-pen-to-square"></i></button>
+              <button onclick="deleteItem(${idx})" class="text-rose-500 hover:text-rose-700" title="Hapus"><i class="fa-solid fa-trash"></i></button>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    function renderRekap() {
+      const groups = [
+        { kode: '5.1.02', nama: 'Operasional', val: 0 },
+        { kode: '5.2.02', nama: 'Peralatan dan Mesin', val: 0 },
+        { kode: '5.2.05', nama: 'Aset Tetap Lainnya', val: 0 },
+        { kode: '5.2.04', nama: 'Jaringan', val: 0 }
+      ];
+      const monthly = new Array(12).fill(0);
+      items.forEach(it => {
+        const vol = it.months.reduce((a, b) => a + Number(b || 0), 0);
+        const total = vol * Number(it.harga || 0);
+        const g = groups.find(x => (it.kode || '').startsWith(x.kode));
+        if (g) g.val += total;
+        it.months.forEach((m, i) => monthly[i] += Number(m || 0) * Number(it.harga || 0));
+      });
+      const grand = groups.reduce((s, g) => s + g.val, 0);
+      document.getElementById('rekapAkunBody').innerHTML = groups.map(g => `
+        <tr>
+          <td class="px-3 py-2 font-mono text-xs">${g.kode}</td>
+          <td class="px-3 py-2">${g.nama}</td>
+          <td class="px-3 py-2 text-right font-medium">${fmtRp(g.val)}</td>
+          <td class="px-3 py-2 text-right text-slate-500">${grand ? ((g.val/grand)*100).toFixed(1) : '0.0'}%</td>
+        </tr>`).join('') + `
+        <tr class="bg-slate-50 font-bold">
+          <td class="px-3 py-2" colspan="2">TOTAL</td>
+          <td class="px-3 py-2 text-right text-indigo-700">${fmtRp(grand)}</td>
+          <td class="px-3 py-2 text-right">100%</td>
+        </tr>`;
+
+      const t1 = monthly.slice(0, 6).reduce((a, b) => a + b, 0);
+      const t2 = monthly.slice(6, 12).reduce((a, b) => a + b, 0);
+      document.getElementById('rekapTahap1').textContent = fmtRp(t1);
+      document.getElementById('rekapTahap2').textContent = fmtRp(t2);
+
+      if (akunChart) akunChart.destroy();
+      akunChart = new Chart(document.getElementById('akunChart'), {
+        type: 'doughnut',
+        data: {
+          labels: groups.map(g => g.nama),
+          datasets: [{ data: groups.map(g => g.val), backgroundColor: ['#4f46e5', '#0ea5e9', '#10b981', '#f59e0b'] }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+
+      if (bulanChart) bulanChart.destroy();
+      bulanChart = new Chart(document.getElementById('bulanChart'), {
+        type: 'bar',
+        data: {
+          labels: MONTHS,
+          datasets: [{ label: 'Anggaran (Rp)', data: monthly, backgroundColor: '#4f46e5', borderRadius: 6 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
+    }
+
+    function switchTab(tab) {
+      ['input', 'rekap', 'panduan'].forEach(t => {
+        document.getElementById('panel-' + t).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById('tab-' + t);
+        btn.className = t === tab
+          ? 'tab-btn px-4 py-2.5 text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600 whitespace-nowrap'
+          : 'tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap';
+      });
+      if (tab === 'rekap') renderRekap();
+    }
+
+    function openItemModal(idx = -1) {
+      document.getElementById('editIndex').value = idx;
+      document.getElementById('itemModalTitle').textContent = idx >= 0 ? 'Edit Baris RKAS' : 'Tambah Baris RKAS';
+      if (idx >= 0) {
+        const it = items[idx];
+        document.getElementById('fKegiatan').value = it.kegiatan;
+        document.getElementById('fKode').value = it.kode;
+        document.getElementById('fRekening').value = it.rekening;
+        document.getElementById('fUraian').value = it.uraian;
+        document.getElementById('fHarga').value = it.harga;
+        document.getElementById('fSsh').value = it.ssh;
+        it.months.forEach((v, i) => document.getElementById('fm_' + i).value = v);
+      } else {
+        document.getElementById('itemForm').reset();
+        fillAllMonths(0);
+      }
+      document.getElementById('itemModal').classList.remove('hidden');
+      document.getElementById('itemModal').classList.add('flex');
+    }
+    function closeItemModal() {
+      document.getElementById('itemModal').classList.add('hidden');
+      document.getElementById('itemModal').classList.remove('flex');
+    }
+    function fillAllMonths(val) {
+      for (let i = 0; i < 12; i++) document.getElementById('fm_' + i).value = val;
+    }
+    function saveItem(e) {
+      e.preventDefault();
+      const idx = parseInt(document.getElementById('editIndex').value);
+      const months = [];
+      for (let i = 0; i < 12; i++) months.push(Number(document.getElementById('fm_' + i).value || 0));
+      const obj = {
+        kegiatan: document.getElementById('fKegiatan').value.trim(),
+        kode: document.getElementById('fKode').value.trim(),
+        rekening: document.getElementById('fRekening').value.trim(),
+        uraian: document.getElementById('fUraian').value.trim(),
+        harga: Number(document.getElementById('fHarga').value || 0),
+        ssh: Number(document.getElementById('fSsh').value || 0),
+        months
+      };
+      if (idx >= 0) items[idx] = obj; else items.push(obj);
+      persistLocal();
+      closeItemModal();
+      renderAll();
+    }
+    function deleteItem(idx) {
+      if (!confirm('Hapus baris RKAS ini?')) return;
+      items.splice(idx, 1);
+      persistLocal();
+      renderAll();
+    }
+
+    function openSettingsModal() {
+      document.getElementById('sNama').value = settings.nama;
+      document.getElementById('sNpsn').value = settings.npsn;
+      document.getElementById('sKec').value = settings.kecamatan;
+      document.getElementById('sPagu').value = settings.pagu;
+      document.getElementById('sGasUrl').value = settings.gasUrl || '';
+      document.getElementById('settingsModal').classList.remove('hidden');
+      document.getElementById('settingsModal').classList.add('flex');
+    }
+    function closeSettingsModal() {
+      document.getElementById('settingsModal').classList.add('hidden');
+      document.getElementById('settingsModal').classList.remove('flex');
+    }
+    function saveSettings() {
+      settings = {
+        nama: document.getElementById('sNama').value.trim(),
+        npsn: document.getElementById('sNpsn').value.trim(),
+        kecamatan: document.getElementById('sKec').value.trim(),
+        pagu: Number(document.getElementById('sPagu').value || 0),
+        gasUrl: document.getElementById('sGasUrl').value.trim()
+      };
+      persistLocal();
+      updateHeader();
+      renderKPI();
+      closeSettingsModal();
+    }
+
+    async function saveToDrive() {
+      if (!settings.gasUrl) return alert('Isi URL Web App Google Apps Script terlebih dahulu di menu Identitas & Koneksi.');
+      try {
+        const res = await fetch(settings.gasUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ settings, items })
+        });
+        const data = await res.json();
+        alert(data.message || 'Berhasil disimpan ke Google Drive!');
+      } catch (err) {
+        alert('Gagal menyimpan ke Drive: ' + err.message);
+      }
+    }
+
+    async function loadFromDrive() {
+      if (!settings.gasUrl) return alert('Isi URL Web App Google Apps Script terlebih dahulu di menu Identitas & Koneksi.');
+      try {
+        const res = await fetch(settings.gasUrl);
+        const data = await res.json();
+        if (data.items) items = data.items;
+        if (data.settings) settings = { ...settings, ...data.settings };
+        persistLocal();
+        updateHeader();
+        renderAll();
+        alert('Data berhasil dimuat dari Google Drive!');
+      } catch (err) {
+        alert('Gagal memuat dari Drive: ' + err.message);
+      }
+    }
+
+    function exportCSV() {
+      const headers = ['No','Kegiatan','Kode Rekening','Rekening','Uraian','Harga Satuan','SSH',...MONTHS,'Total Vol','Total (Rp)'];
+      const rows = items.map((it, i) => {
+        const vol = it.months.reduce((a,b)=>a+Number(b||0),0);
+        return [i+1, it.kegiatan, it.kode, it.rekening, it.uraian, it.harga, it.ssh, ...it.months, vol, vol*it.harga]
+          .map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',');
+      });
+      const csv = [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `RKAS_BOSP_2027_${settings.npsn}.csv`;
+      a.click();
+    }
+
+    function copyGasCode() {
+      navigator.clipboard.writeText(GAS_CODE).then(() => alert('Kode Code.gs berhasil disalin!'));
+    }
+
+    init();
+  </script>
+</body>
+</html>
